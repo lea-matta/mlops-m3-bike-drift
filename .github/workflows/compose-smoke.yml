@@ -1,0 +1,53 @@
+name: M3 Docker Compose integration
+on:
+  push:
+    paths:
+      - '.github/workflows/compose-smoke.yml'
+      - 'compose.yaml'
+      - 'Dockerfile'
+      - 'requirements.txt'
+      - 'src/**'
+      - 'data/hour.csv'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compose-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose and start actual services
+        run: |
+          docker compose config --quiet
+          docker compose up -d --build api
+          curl --retry 30 --retry-all-errors --retry-delay 2 --max-time 8 -fsS http://localhost:8000/health
+      - name: Replay all production hours through FastAPI
+        run: docker compose --profile batch run --rm --no-deps replay
+      - name: Calculate all weekly reports without bulk HTML exports
+        run: docker compose --profile batch run --rm --no-deps monitor python -m src.monitor --workers 2 --html none
+      - name: Verify fresh outputs
+        run: |
+          python - <<'PY'
+          import csv
+          import json
+          from pathlib import Path
+          reports = Path("reports")
+          with (reports / "predictions.csv").open() as f:
+              predictions = list(csv.DictReader(f))
+          with (reports / "weekly_summary.csv").open() as f:
+              weekly = list(csv.DictReader(f))
+          assert len(predictions) == 16042, len(predictions)
+          assert len(weekly) == 244, len(weekly)
+          assert len({r["week"] for r in weekly}) == 96
+          model = json.loads((reports / "model_info.json").read_text())
+          assert abs(model["validation_mae"] - 27.144278380175365) < 1e-6
+          assert len({r["run_id"] for r in predictions}) == 1
+          print("Compose integration passed: 16,042 predictions and 244 weekly evaluations.")
+          PY
+      - name: Service diagnostics
+        if: failure()
+        run: docker compose logs --no-color --tail 120
+      - name: Stop ephemeral CI services
+        if: always()
+        run: docker compose down -v
