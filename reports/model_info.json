@@ -1,0 +1,11 @@
+{
+  "model": "bike-rental-regressor",
+  "version": "1",
+  "run_id": "275bef626e5c40e68997a132c8f63f87",
+  "validation_mae": 27.144278380175365,
+  "train_rows": 1016,
+  "validation_rows": 321,
+  "seed": 42,
+  "training_end_exclusive": "2011-02-15",
+  "production_start": "2011-03-01"
+}

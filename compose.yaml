@@ -1,0 +1,50 @@
+services:
+  mlflow:
+    build: .
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--backend-store-uri", "sqlite:////state/mlflow.db", "--artifacts-destination", "/state/artifacts", "--serve-artifacts", "--workers", "2"]
+    ports: ["5000:5000"]
+    volumes: ["mlflow-state:/state"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  train:
+    build: .
+    command: ["python", "-m", "src.train"]
+    environment: &tracking
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      OUTPUT_DIR: /app/reports
+    volumes: ["./reports:/app/reports"]
+    depends_on:
+      mlflow: {condition: service_healthy}
+  api:
+    build: .
+    command: ["uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports: ["8000:8000"]
+    environment: *tracking
+    depends_on:
+      train: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  replay:
+    build: .
+    command: ["python", "-m", "src.replay", "--api", "http://api:8000"]
+    environment: *tracking
+    volumes: ["./reports:/app/reports"]
+    depends_on:
+      api: {condition: service_healthy}
+    profiles: ["batch"]
+  monitor:
+    build: .
+    command: ["python", "-m", "src.monitor"]
+    environment: *tracking
+    volumes: ["./reports:/app/reports"]
+    depends_on:
+      replay: {condition: service_completed_successfully}
+    profiles: ["batch"]
+volumes:
+  mlflow-state:

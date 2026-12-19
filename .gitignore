@@ -1,0 +1,11 @@
+__pycache__/
+.pytest_cache/
+.venv/
+mlruns/
+mlartifacts/
+*.db
+reports/generated/
+reports/predictions.csv
+reports/validation_reference.csv
+.local-state/
+M3-Evidently-Reports.tar.xz

@@ -1,0 +1,17 @@
+{
+  "reference": "fixed",
+  "period": "calibration",
+  "policy": "tuned_effect",
+  "weeks": 26,
+  "effect_threshold": 0.1,
+  "share_threshold": 0.35,
+  "tp": 26,
+  "fp": 0,
+  "fn": 0,
+  "tn": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "accuracy": 1.0,
+  "alert_rate": 1.0
+}
