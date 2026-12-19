@@ -7,4 +7,6 @@
 - 7 tests passed twice. Third-party Pydantic/NumPy deprecation warnings are non-failing.
 - Dashboard structural validation: 5 Plotly graph definitions, 244 weekly rows/links, all embedded JavaScript parses. A local Chromium runtime was unavailable, so visual browser interaction was not independently tested here; open the dashboard in your browser during demo rehearsal.
 - Report PDF: four pages generated and rendered, each visually inspected.
-- Docker Compose YAML structure and dependency references inspected; Docker engine unavailable on execution host, so Docker build and container smoke test remain to be done on the target machine. Native execution tested the same service commands.
+- Docker Compose YAML structure and dependency references inspected. The original execution host lacked Docker, but subsequent GitHub Actions validation completed successfully: actual container build/start, 16,042 chronological API predictions, 244 Evidently calculations, fresh-output assertions, and cleanup. [Container integration run](https://github.com/lea-matta/mlops-m3-bike-drift/actions/runs/50543431258).
+- The [GitHub unit-test workflow](https://github.com/lea-matta/mlops-m3-bike-drift/actions/runs/50543431243) also passed.
+- The report archives were extracted in a fresh directory with the new extraction script; each of the 244 restored HTML reports had a SHA-256 digest identical to the original export.
